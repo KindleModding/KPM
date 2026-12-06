@@ -34,6 +34,14 @@ char *get_path(int argc, char *argv[]);
         exit(1);                                                                            \
     }
 
+#define ASSERT_HD_KPM(a, b)                                                                \
+    if (a != b) {                                                                           \
+        fflush(stderr);                                                                     \
+        fprintf(stderr, "Assertion failed at %s:%i.\n", __FILE__, __LINE__);                \
+        fprintf(stderr, "Expected: %s, got: %s\n", KPM_ResultStr(b), KPM_ResultStr(a));   \
+        exit(1);                                                                            \
+    }
+
 #define ASSERT_HD(a, b)                                                         \
     if (a != b) {                                                               \
         fflush(stderr);                                                         \

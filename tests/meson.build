@@ -106,3 +106,9 @@ test(
     executable('kpm_dependency_graph_test', files('kpm_dependency_graph_test.c') + all_test_files, dependencies: [kpm_dep,libcrypto_dep], include_directories: all_test_includes),
     is_parallel: false
 )
+
+test(
+    'KPM Dependency Resolver Test',
+    executable('kpm_dependency_resolver_test', files('kpm_dependency_resolver_test.c') + all_test_files, dependencies: [kpm_dep,libcrypto_dep], include_directories: all_test_includes),
+    is_parallel: false
+)

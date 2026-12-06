@@ -111,7 +111,7 @@ int main(int argc, char *argv[])
         for (int i = command_index+1; i < argc; i++)
         {
             if ((error = KPM_AddRepository(kpm, argv[i], &repository, &kpmio)) != KPM_OK)
-                kpmio.log(KPM_VERBOSITY_ERROR, "Could not add repository '%s' (%i: %s)", argv[i], error, KPM_ErrorToString(error));
+                kpmio.log(KPM_VERBOSITY_ERROR, "Could not add repository '%s' (%i: %s)", argv[i], error, KPM_ResultStr(error));
             else
             {
                 kpmio.log(KPM_VERBOSITY_INFO, "Added repository '%s'", repository.id);
@@ -140,7 +140,7 @@ int main(int argc, char *argv[])
             int tmp_error = 0;
             if ((tmp_error = KPM_GetRepository(kpm, argv[i], NULL)) != KPM_OK || (tmp_error = KPM_RemoveRepository(kpm, argv[i])) != KPM_OK)
             {
-                kpmio.log(KPM_VERBOSITY_ERROR, "Could not remove repository '%s' (%i: %s)", argv[i], tmp_error, KPM_ErrorToString(tmp_error));
+                kpmio.log(KPM_VERBOSITY_ERROR, "Could not remove repository '%s' (%i: %s)", argv[i], tmp_error, KPM_ResultStr(tmp_error));
                 error = tmp_error;
             }
             else
@@ -170,7 +170,7 @@ int main(int argc, char *argv[])
     {
         if ((error = KPM_UpdateIndex(kpm, &kpmio)) != KPM_OK)
         {
-            kpmio.log(KPM_VERBOSITY_ERROR, "Could not update indexed packages (%i: %s)", error, KPM_ErrorToString(error));
+            kpmio.log(KPM_VERBOSITY_ERROR, "Could not update indexed packages (%i: %s)", error, KPM_ResultStr(error));
             goto cleanup;
         }
 
@@ -203,7 +203,7 @@ int main(int argc, char *argv[])
         KPM_IndexedPackage *packages;
         if ((error = KPM_SearchPackages(kpm, query, &package_count, &packages)) != KPM_OK)
         {
-            kpmio.log(KPM_VERBOSITY_ERROR, "Could not search for '%s' (%i: %s)", query, error, KPM_ErrorToString(error));
+            kpmio.log(KPM_VERBOSITY_ERROR, "Could not search for '%s' (%i: %s)", query, error, KPM_ResultStr(error));
             free(query);
             goto cleanup;
         }
@@ -253,7 +253,7 @@ int main(int argc, char *argv[])
 
         if ((error = KPM_InstallPackages(kpm, argc - (command_index+1), targets, &kpmio)) != KPM_OK)
         {
-            kpmio.log(KPM_VERBOSITY_ERROR, "Failed to install all packages (%i: %s)", error, KPM_ErrorToString(error));
+            kpmio.log(KPM_VERBOSITY_ERROR, "Failed to install all packages (%i: %s)", error, KPM_ResultStr(error));
         }
         else
         {
@@ -265,7 +265,7 @@ int main(int argc, char *argv[])
     {
         if ((error = KPM_UninstallPackages(kpm, argc - (command_index+1), (const char**) &argv[command_index+1], &kpmio)) != KPM_OK)
         {
-            kpmio.log(KPM_VERBOSITY_ERROR, "Failed to uninstall packages (%i: %s)", error, KPM_ErrorToString(error));
+            kpmio.log(KPM_VERBOSITY_ERROR, "Failed to uninstall packages (%i: %s)", error, KPM_ResultStr(error));
         }
         else
         {
@@ -325,7 +325,7 @@ int main(int argc, char *argv[])
         }
 
         if ((error = KPM_InstallPackages(kpm, target_count, targets, &kpmio)) != KPM_OK)
-            kpmio.log(KPM_VERBOSITY_ERROR, "Failed to upgrade packages (%i: %s)", error, KPM_ErrorToString(error));
+            kpmio.log(KPM_VERBOSITY_ERROR, "Failed to upgrade packages (%i: %s)", error, KPM_ResultStr(error));
         else
             kpmio.log(KPM_VERBOSITY_INFO, "Upgraded %i package(s) successfully.", installed_package_count);
         KPM_FreeInstalledPackageList(installed_package_count, installed_packages);

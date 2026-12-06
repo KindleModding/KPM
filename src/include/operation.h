@@ -23,4 +23,8 @@ typedef struct
 create_array_h(Operation);
 #define OperationArray_ForEachIndex(array, i, current) for(int i=0; i < OperationArray_Size(array) && (current = array->items[i], 1); i++)
 
+KPM_Result AddInstalledPackagesToGraph(KPM *kpm, DependencyGraph *graph, NodeIdx root_idx, KPMIO *kpmio);
+bool DownloadOperationFiles(KPM *kpm, OperationArray *operations, KPMIO *kpmio);
+KPM_Result KPM_InstallPackages(KPM *kpm, size_t target_count, KPM_InstallTarget *targets, KPMIO *kpmio);
+
 #endif
