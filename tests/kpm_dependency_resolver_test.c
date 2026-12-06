@@ -32,7 +32,7 @@ DependencyGraph *SetupGraph(KPM *kpm, char *repository_id, char *package_id, Sem
     kpmio.log(KPM_VERBOSITY_DEBUG, "- Adding %s to graph", KPM_GetInstallTargetId(target));
     NodeIdx idx = DepGraph_CreateTargetNode(graph, target, GT_PRIORITY_EXPLICIT);
     DepGraph_AddDepTarget(graph, root_idx, idx);
-    ASSERT_HD(DepGraph_FillGraphFromTarget(kpm, graph, idx, &kpmio), true)
+    ASSERT_HD(DepGraph_FillGraphFromTarget(kpm, graph, idx, &kpmio), true);
 
     char *rendered;
     DepGraph_Render(graph, &rendered);
@@ -86,9 +86,8 @@ int main(int argc, char *argv[])
     TraversedNodeArray_ForEachIndex(state->traversed_nodes, i, current)
         kpmio.log(KPM_VERBOSITY_DEBUG, "%i, %i", current.node_idx, current.parent_traversed_idx);
     
-    for (int i=0; i <= 14; i++)
+    for (int i=0; i <= 15; i++)
         ASSERT_HD(TraversedNodeArray_Get(state->traversed_nodes, i).node_idx, i);
-    ASSERT_HD(TraversedNodeArray_Get(state->traversed_nodes, 15).node_idx, 19);
     ASSERT_HD(TraversedNodeArray_Get(state->traversed_nodes, 16).node_idx, 20);
     ASSERT_HD(TraversedNodeArray_Get(state->traversed_nodes, 17).node_idx, 21);
     Resolver_FreeState(state);
@@ -105,13 +104,13 @@ int main(int argc, char *argv[])
     
     for (int i=0; i <= 4; i++)
         ASSERT_HD(TraversedNodeArray_Get(state->traversed_nodes, i).node_idx, i);
-    ASSERT_HD(TraversedNodeArray_Get(state->traversed_nodes, 5).node_idx, 13);
-    ASSERT_HD(TraversedNodeArray_Get(state->traversed_nodes, 6).node_idx, 15);
-    ASSERT_HD(TraversedNodeArray_Get(state->traversed_nodes, 7).node_idx, 16);
-    ASSERT_HD(TraversedNodeArray_Get(state->traversed_nodes, 8).node_idx, 17);
-    ASSERT_HD(TraversedNodeArray_Get(state->traversed_nodes, 9).node_idx, 18);
-    ASSERT_HD(TraversedNodeArray_Get(state->traversed_nodes, 10).node_idx, 19);
-    ASSERT_HD(TraversedNodeArray_Get(state->traversed_nodes, 11).node_idx, 20);
+    ASSERT_HD(TraversedNodeArray_Get(state->traversed_nodes, 5).node_idx, 12);
+    ASSERT_HD(TraversedNodeArray_Get(state->traversed_nodes, 6).node_idx, 14);
+    ASSERT_HD(TraversedNodeArray_Get(state->traversed_nodes, 7).node_idx, 15);
+    ASSERT_HD(TraversedNodeArray_Get(state->traversed_nodes, 8).node_idx, 16);
+    ASSERT_HD(TraversedNodeArray_Get(state->traversed_nodes, 9).node_idx, 17);
+    ASSERT_HD(TraversedNodeArray_Get(state->traversed_nodes, 10).node_idx, 18);
+    ASSERT_HD(TraversedNodeArray_Get(state->traversed_nodes, 11).node_idx, 19);
     Resolver_FreeState(state);
     DepGraph_FreeGraph(graph);
 
@@ -120,9 +119,9 @@ int main(int argc, char *argv[])
     // Test evil2
     NodeIdx expected[] = {
         0, 1, 2, 3, 4, 5, 6,
-        15,
-        17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37,
-        42, 43, 44
+        14,
+        16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37,
+        42, 43
     };
     graph = SetupGraph(kpm, "testrepo", "evil2", (SemVer){1,0,0});
     state = Resolver_Resolve(graph, 0, &kpmio);
@@ -133,6 +132,24 @@ int main(int argc, char *argv[])
     TraversedNodeArray_ForEachIndex(state->traversed_nodes, i, current)
         ASSERT_HD(current.node_idx, expected[i]);
     
+    Resolver_FreeState(state);
+    DepGraph_FreeGraph(graph);
+
+
+
+    // Test backtrack2
+    NodeIdx expected2[] = {
+        0, 1, 2, 3, 4, 5, 6,
+        15, 16, 17, 18, 19, 20, 21, 22, 23, 24
+    };
+    graph = SetupGraph(kpm, "testrepo", "backtrack2", (SemVer){1,0,0});
+    state = Resolver_Resolve(graph, 0, &kpmio);
+    ASSERT_HD(!state, false);
+    TraversedNodeArray_ForEachIndex(state->traversed_nodes, i, current)
+        kpmio.log(KPM_VERBOSITY_DEBUG, "%i, %i", current.node_idx, current.parent_traversed_idx);
+
+    TraversedNodeArray_ForEachIndex(state->traversed_nodes, i, current)
+        ASSERT_HD(current.node_idx, expected2[i]);
     
     Resolver_FreeState(state);
     DepGraph_FreeGraph(graph);

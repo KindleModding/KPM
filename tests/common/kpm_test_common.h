@@ -22,7 +22,7 @@ char *get_path(int argc, char *argv[]);
     char* : "%s",                       \
     char : "%c",                        \
     long: "%li",                        \
-    bool: "%i",                         \
+    bool: "%d",                         \
     default : "%p"                      \
 )
 
