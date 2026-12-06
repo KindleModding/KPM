@@ -763,16 +763,17 @@ bool Resolver_Next(Resolver_State *state, KPMIO *kpmio)
         parent_traversed_node = TraversedNodeArray_Get(state->traversed_nodes, parent_traversed_node_idx);
 
         DepGraph_Node parent_node = state->graph->nodes[parent_traversed_node.node_idx];
-        kpmio->log(KPM_VERBOSITY_DEBUG, "[NEXT] At %i, Connected IDX: %i/%i", current_traversed_node_idx, current_traversed_node.connected_idx, NodeIdxArray_Size(parent_node.connected));
         if (
-            parent_node.gt.type != GT_DEPENDENCY ||
             current_traversed_node.connected_idx == NodeIdxArray_Size(parent_node.connected) - 1 ||
-            current_traversed_node.node_idx == TraversedNodeArray_Get(state->traversed_nodes, TraversedNodeArray_Size(state->traversed_nodes) - 1).node_idx
+            (
+                // Check that the parent is the DEPENDENCY for this behaviour as Resolver_Next may be called when the last node is a DEPENDENCY if the DEPENDENCY is already resolved!
+                parent_node.gt.type == GT_DEPENDENCY && // We should move up _regardless_ if we are the recently resolved ARTIFACT
+                current_traversed_node.node_idx == TraversedNodeArray_Get(state->traversed_nodes, TraversedNodeArray_Size(state->traversed_nodes) - 1).node_idx
+            )
         )
         {
             current_traversed_node_idx = parent_traversed_node_idx;
             parent_traversed_node_idx = parent_traversed_node.parent_traversed_idx;
-            kpmio->log(KPM_VERBOSITY_DEBUG, "[NEXT] Moving up to %i", current_traversed_node);
             continue;
         }
 
@@ -916,7 +917,7 @@ Resolver_State *Resolver_Resolve(DependencyGraph *graph, NodeIdx root, KPMIO *kp
         {
             if (NodeIdxArray_Size(current_node.connected) > 0)
             {
-                kpmio->log(KPM_VERBOSITY_DEBUG, "Resolving target dependencies...");
+                kpmio->log(KPM_VERBOSITY_DEBUG, "Resolving target dependencies (%i)...", NodeIdxArray_Size(current_node.connected));
                 TraversedNodeArray_Add(state->traversed_nodes, (TraversedNode) {
                     .node_idx = NodeIdxArray_Get(current_node.connected, 0),
                     .parent_traversed_idx = current_node_traversed_idx,
