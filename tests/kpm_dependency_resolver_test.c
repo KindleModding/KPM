@@ -20,7 +20,7 @@ int main(int argc, char *argv[])
             .type = GT_DEPENDENCY,
             .priority = GT_PRIORITY_EXPLICIT,
             .dependency = {
-                .id = "",
+                .id = strdup(""),
                 .min_version = { 0, 0, 0 },
                 .max_version = { 0, 0, 0 }
             }
@@ -29,6 +29,7 @@ int main(int argc, char *argv[])
 
     ASSERT_HD_KPM(AddInstalledPackagesToGraph(kpm, graph, root_idx, &kpmio), 0);
 
+    // Test cyclic package
     KPM_Artifact artifact;
     ASSERT_HD_KPM(KPM_GetArtifact(kpm, "testrepo", "cyclicpackage", (SemVer){1,0,0}, &artifact), KPM_OK);
     KPM_InstallTarget target = KPM_CreateInstallTargetArtifact(artifact);
@@ -43,7 +44,7 @@ int main(int argc, char *argv[])
         return KPM_GENERIC_ERROR;
     }
 
-    char *rendered;
+    char *rendered = NULL;
     DepGraph_Render(graph, &rendered);
     if (!rendered)
     {
@@ -51,9 +52,8 @@ int main(int argc, char *argv[])
         DepGraph_FreeGraph(graph);
         return KPM_GENERIC_ERROR;
     }
-
     kpmio.log(KPM_VERBOSITY_DEBUG, "Rendered dependency graph:\n%s", rendered);
-
+    free(rendered);
     
     kpmio.log(KPM_VERBOSITY_DEBUG, "Solving dependency graph...");
     Resolver_State *state = Resolver_Resolve(graph, root_idx, &kpmio);
@@ -61,9 +61,9 @@ int main(int argc, char *argv[])
     kpmio.log(KPM_VERBOSITY_DEBUG, "Dumping state:");
     TraversedNode current;
     TraversedNodeArray_ForEachIndex(state->traversed_nodes, i, current)
-    {
         kpmio.log(KPM_VERBOSITY_DEBUG, "%i, %i", current.node_idx, current.parent_traversed_idx);
-    }
+    Resolver_FreeState(state);
+    DepGraph_FreeGraph(graph);
 
     KPM_Cleanup(kpm);
     free(cur_path);

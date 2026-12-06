@@ -229,9 +229,7 @@ void DepGraph_FreeNode(DepGraph_Node *node)
 void DepGraph_FreeGraph(DependencyGraph *graph)
 {
     for (NodeIdx i=0; i < graph->nodeCount; i++)
-    {
         DepGraph_FreeNode(&graph->nodes[i]);
-    }
 
     NodeIdxHashmap_Free(&graph->depmap);
     NodeIdxHashmap_Free(&graph->targetmap);
@@ -747,7 +745,6 @@ bool DepGraph_FillGraphFromTarget(KPM *kpm, DependencyGraph *graph, NodeIdx targ
 void Resolver_FreeState(Resolver_State *state)
 {
     TraversedNodeArray_Free(&state->traversed_nodes);
-    DepGraph_FreeGraph(state->graph);
     free(state);
 }
 
@@ -758,7 +755,7 @@ bool Resolver_Next(Resolver_State *state, KPMIO *kpmio)
 
     TraversedNode current_traversed_node;
     TraversedNode parent_traversed_node;
-    for (;;)
+    while (parent_traversed_node_idx != -1)
     {
         current_traversed_node = TraversedNodeArray_Get(state->traversed_nodes, current_traversed_node_idx);
         parent_traversed_node = TraversedNodeArray_Get(state->traversed_nodes, parent_traversed_node_idx);
@@ -769,9 +766,6 @@ bool Resolver_Next(Resolver_State *state, KPMIO *kpmio)
             current_traversed_node.connected_idx == NodeIdxArray_Size(parent_node.connected) - 1
         )
         {
-            if (parent_traversed_node_idx == -1)
-                return false; // We reached the top of the graph
-
             current_traversed_node_idx = parent_traversed_node_idx;
             parent_traversed_node_idx = parent_traversed_node.parent_traversed_idx;
             continue;
