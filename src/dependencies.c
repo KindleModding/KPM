@@ -798,7 +798,7 @@ bool Resolver_Next(Resolver_State *state, KPMIO *kpmio)
  * @return false 
  */
 bool Resolver_Backtrack(Resolver_State *state, size_t dep_traversed_idx, KPMIO *kpmio)
-{    
+{
     // Get first instance of the dependency and the picked target
     kpmio->log(KPM_VERBOSITY_DEBUG, "Backtracking targeting %i", dep_traversed_idx);
     TraversedNode dep_traversed;

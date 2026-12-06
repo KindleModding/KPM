@@ -129,6 +129,9 @@ generate_repo1.append(backtrack_dep2)
 generate_repo1.append(backtrack_dep3)
 generate_repo1.append(backtrack)
 
+evil2 = Generatable("evil2", Version(1, 0, 0), { "backtrack": Dependency(), "evil1": Dependency() })
+generate_repo1.append(evil2)
+
 dir = os.path.dirname(__file__)
 src_dir = os.path.join(dir, "test_repo_src")
 repo_dir = os.path.join(dir, "test_repo")

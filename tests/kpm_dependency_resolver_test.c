@@ -117,6 +117,28 @@ int main(int argc, char *argv[])
 
 
 
+    // Test evil2
+    NodeIdx expected[] = {
+        0, 1, 2, 3, 4, 5, 6,
+        15,
+        17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37,
+        42, 43, 44
+    };
+    graph = SetupGraph(kpm, "testrepo", "evil2", (SemVer){1,0,0});
+    state = Resolver_Resolve(graph, 0, &kpmio);
+    ASSERT_HD(!state, false);
+    TraversedNodeArray_ForEachIndex(state->traversed_nodes, i, current)
+        kpmio.log(KPM_VERBOSITY_DEBUG, "%i, %i", current.node_idx, current.parent_traversed_idx);
+
+    TraversedNodeArray_ForEachIndex(state->traversed_nodes, i, current)
+        ASSERT_HD(current.node_idx, expected[i]);
+    
+    
+    Resolver_FreeState(state);
+    DepGraph_FreeGraph(graph);
+
+
+
 
 
 
