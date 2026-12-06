@@ -111,6 +111,7 @@ int TraversedNodeArray_FindFirstByNodeIdx(TraversedNodeArray *array, size_t node
 typedef struct {
     DependencyGraph *graph;                 /**< Store a reference to the graph */
     TraversedNodeArray *traversed_nodes;    /**< List of dep and target nodes traversed */
+    size_t ttl;                             /**< Upper bound for the resolver iterations */
 } Resolver_State;
 
 void Resolver_FreeState(Resolver_State *state);

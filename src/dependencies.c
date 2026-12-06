@@ -45,6 +45,7 @@ NodeIdxHashmap *NodeIdxHashmap_Create(size_t size)
 
 size_t NodeIdxHashmap_Hash(NodeIdxHashmap *NodeIdxHashmap, char *key)
 {
+    assert(key);
     size_t hash = 0;
     size_t len = strlen(key);
     for (size_t i=0; i < len; i++)
@@ -316,6 +317,10 @@ void DepGraph_AddDepTarget(DependencyGraph *graph, NodeIdx dep_node_idx, NodeIdx
     DepGraph_Node target_node = graph->nodes[target_node_idx];
     assert(graph->nodes[dep_node_idx].gt.type == GT_DEPENDENCY);
     assert(target_node.gt.type == GT_INSTALL_TARGET || target_node.gt.type == GT_INSTALLED);
+
+    NodeIdxArray_ForEachIndex(graph->nodes[dep_node_idx].connected, i, current)
+        if (current == target_node_idx)
+            return;
     
     NodeIdx insertionIndex = graph->nodes[dep_node_idx].connected->count - 1;
     for (; insertionIndex > 0; insertionIndex--)
@@ -492,25 +497,35 @@ NodeIdx DepGraph_CreateTargetNode(DependencyGraph *graph, KPM_InstallTarget targ
 
 NodeIdx DepGraph_CreateInstalledNode(DependencyGraph *graph, KPM_InstalledPackage installed)
 {
+    DepGraph_Target gt = {
+        .priority = GT_PRIORITY_INSTALLED,
+        .type = GT_INSTALLED,
+        .installed = installed
+    };
+    gt.installed.id = strdup(gt.installed.id);
+    gt.installed.repository = strdup(gt.installed.repository);
+    gt.installed.name = strdup(gt.installed.name);
+    gt.installed.author = strdup(gt.installed.author);
+    gt.installed.description = strdup(gt.installed.description);
+    gt.installed.category = strdup(gt.installed.category);
+    gt.installed.subcategory = strdup(gt.installed.subcategory);
     return DepGraph_AddNode(graph, (DepGraph_Node) {
         .connected = NodeIdxArray_Create(),
-        .gt = {
-            .priority = GT_PRIORITY_INSTALLED,
-            .type = GT_INSTALLED,
-            .installed = installed
-        }
+        .gt = gt
     });
 }
 
 NodeIdx DepGraph_CreateDependencyNode(DependencyGraph *graph, KPM_Dependency dependency)
 {
+    DepGraph_Target gt = {
+        .priority = GT_PRIORITY_NONE,
+        .type = GT_DEPENDENCY,
+        .dependency = dependency
+    };
+    gt.dependency.id = strdup(gt.dependency.id);
     return DepGraph_AddNode(graph, (DepGraph_Node) {
         .connected = NodeIdxArray_Create(),
-        .gt = {
-            .priority = GT_PRIORITY_NONE,
-            .type = GT_DEPENDENCY,
-            .dependency = dependency
-        }
+        .gt = gt
     });
 }
 
@@ -518,6 +533,9 @@ NodeIdx DepGraph_FindDependency(DependencyGraph *graph, KPM_Dependency dep)
 {
     NodeIdxArray *deps_found_array;
     NodeIdxHashmap_Get(graph->depmap, dep.id, &deps_found_array);
+    if (!deps_found_array)
+        return NODE_NULL;
+
     NodeIdxArray_ForEachIndex(deps_found_array, i, idx)
     {
         DepGraph_Node node = graph->nodes[idx];
@@ -538,6 +556,9 @@ NodeIdx DepGraph_FindTargetInGraph(DependencyGraph *graph, DepGraph_Target gt)
 {
     NodeIdxArray *targets_found_array;
     NodeIdxHashmap_Get(graph->targetmap, DepGraph_GetTargetId(gt), &targets_found_array);
+    if (!targets_found_array)
+        return NODE_NULL;
+
     NodeIdxArray_ForEachIndex(targets_found_array, i, idx)
     {
         DepGraph_Node node = graph->nodes[idx];
@@ -556,6 +577,9 @@ NodeIdx DepGraph_FindArtifactInGraph(DependencyGraph *graph, KPM_Artifact artifa
 {
     NodeIdxArray *targets_found_array;
     NodeIdxHashmap_Get(graph->targetmap, artifact.id, &targets_found_array);
+    if (!targets_found_array)
+        return NODE_NULL;
+
     NodeIdxArray_ForEachIndex(targets_found_array, i, idx)
     {
         DepGraph_Node node = graph->nodes[idx];
@@ -577,6 +601,9 @@ void DepGraph_AddExistingTargetsToDependency(DependencyGraph *graph, NodeIdx dep
 
     NodeIdxArray *targets_found_array;
     NodeIdxHashmap_Get(graph->targetmap, dep.id, &targets_found_array);
+    if (!targets_found_array)
+        return;
+
     NodeIdxArray_ForEachIndex(targets_found_array, i, target_idx)
     {
         DepGraph_Node node = graph->nodes[target_idx];
@@ -605,6 +632,9 @@ void DepGraph_AddTargetToExistingDependencies(DependencyGraph *graph, NodeIdx ta
 
     NodeIdxArray *dep_node_ids;
     NodeIdxHashmap_Get(graph->depmap, DepGraph_GetTargetId(target_node.gt), &dep_node_ids);
+    if (!dep_node_ids)
+        return;
+    
     NodeIdxArray_ForEachIndex(dep_node_ids, i, dep_idx)
     {
         DepGraph_Node dep_node = graph->nodes[dep_idx];
@@ -628,8 +658,7 @@ void DepGraph_AddTargetToExistingDependencies(DependencyGraph *graph, NodeIdx ta
 bool DepGraph_FillGraphFromTarget(KPM *kpm, DependencyGraph *graph, NodeIdx target_node_id, KPMIO *kpmio)
 {
     DepGraph_Target graph_target = graph->nodes[target_node_id].gt;
-    assert(graph_target.type == GT_INSTALL_TARGET);
-    assert(graph_target.type == GT_INSTALLED);
+    assert(graph_target.type != GT_DEPENDENCY);
 
     DepGraph_AddTargetToExistingDependencies(graph, target_node_id);
 
@@ -637,7 +666,10 @@ bool DepGraph_FillGraphFromTarget(KPM *kpm, DependencyGraph *graph, NodeIdx targ
     size_t dep_count;
     KPM_Dependency *dependencies;
     if (DepGraph_GetTargetDependencies(kpm, graph_target, &dep_count, &dependencies, kpmio) != KPM_OK)
+    {
+        kpmio->log(KPM_VERBOSITY_ERROR, "Could not get dependencies for target");
         return false;
+    }
 
     for (int i=0; i < dep_count; i++)
     {
@@ -660,10 +692,11 @@ bool DepGraph_FillGraphFromTarget(KPM *kpm, DependencyGraph *graph, NodeIdx targ
         // Find all artifacts NOT in the graph that satisfy this dependency and recursively add them
         size_t artifact_count;
         KPM_Artifact *artifacts;
-        if (!KPM_ListPackageArtifacts(kpm, NULL, dep.id,  &artifact_count, &artifacts))
+        if (KPM_ListPackageArtifacts(kpm, NULL, dep.id,  &artifact_count, &artifacts) != KPM_OK)
         {
             KPM_FreeArtifactList(artifact_count, artifacts);
             KPM_FreeDependencyList(dep_count, dependencies);
+            kpmio->log(KPM_VERBOSITY_ERROR, "Could not get artifacts for dependency %s", dep.id);
             return false;
         }
 
@@ -676,10 +709,7 @@ bool DepGraph_FillGraphFromTarget(KPM *kpm, DependencyGraph *graph, NodeIdx targ
             // This artifact is new, we should add it to the graph...
             NodeIdx idx = DepGraph_CreateTargetNode(
                 graph,
-                (KPM_InstallTarget) {
-                    .type = INSTALL_ARTIFACT,
-                    .artifact = artifacts[j]
-                },
+                KPM_CreateInstallTargetArtifact(artifacts[j]),
                 GT_PRIORITY_NONE
             );
 
@@ -687,6 +717,7 @@ bool DepGraph_FillGraphFromTarget(KPM *kpm, DependencyGraph *graph, NodeIdx targ
             {
                 KPM_FreeArtifactList(artifact_count, artifacts);
                 KPM_FreeDependencyList(dep_count, dependencies);
+                kpmio->log(KPM_VERBOSITY_ERROR, "Could not add node %s to graph", artifacts[j].id);
                 return false;
             }
 
@@ -701,6 +732,7 @@ bool DepGraph_FillGraphFromTarget(KPM *kpm, DependencyGraph *graph, NodeIdx targ
             {
                 KPM_FreeArtifactList(artifact_count, artifacts);
                 KPM_FreeDependencyList(dep_count, dependencies);
+                kpmio->log(KPM_VERBOSITY_ERROR, "Could not fill graph for %s", artifacts[j].id);
                 return false;
             }
         }
@@ -729,6 +761,8 @@ bool Resolver_Next(Resolver_State *state, KPMIO *kpmio)
     {
         current_traversed_node = TraversedNodeArray_Get(state->traversed_nodes, current_traversed_node_idx);
         parent_traversed_node = TraversedNodeArray_Get(state->traversed_nodes, parent_traversed_node_idx);
+        assert(current_traversed_node.node_idx != -1);
+        assert(parent_traversed_node.node_idx != -1);
 
         DepGraph_Node parent_node = state->graph->nodes[parent_traversed_node.node_idx];
         if (
@@ -804,7 +838,8 @@ Resolver_State *Resolver_Resolve(DependencyGraph *graph, NodeIdx root, KPMIO *kp
     Resolver_State *state = malloc(sizeof(Resolver_State));
     *state = (Resolver_State) {
         .graph = graph,
-        .traversed_nodes = TraversedNodeArray_Create()
+        .traversed_nodes = TraversedNodeArray_Create(),
+        .ttl = 5000
     };
 
     TraversedNodeArray_Add(state->traversed_nodes, (TraversedNode) {
@@ -813,8 +848,10 @@ Resolver_State *Resolver_Resolve(DependencyGraph *graph, NodeIdx root, KPMIO *kp
         .connected_idx = -1
     });
 
-    for (;;)
+    while (state->ttl > 0)
     {
+        state->ttl--;
+
         const size_t current_node_traversed_idx = TraversedNodeArray_Size(state->traversed_nodes) - 1;
         const TraversedNode current_node_traversed = TraversedNodeArray_Get(state->traversed_nodes, current_node_traversed_idx);
         const DepGraph_Node current_node = state->graph->nodes[current_node_traversed.node_idx]; // Current node
@@ -892,6 +929,13 @@ Resolver_State *Resolver_Resolve(DependencyGraph *graph, NodeIdx root, KPMIO *kp
         // Empty target, move to next
         if (!Resolver_Next(state, kpmio))
             break; // If there is no next after this empty target, we're done!
+    }
+
+    if (state->ttl == 0)
+    {
+        kpmio->log(KPM_VERBOSITY_ERROR, "Resolver exploded.");
+        Resolver_FreeState(state);
+        return NULL; // Resolution failure
     }
 
     return state;

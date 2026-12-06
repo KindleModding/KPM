@@ -201,7 +201,7 @@ KPM_Result AddInstalledPackagesToGraph(KPM *kpm, DependencyGraph *graph, NodeIdx
     KPM_InstalledPackage *installed_packages;
     if ((res = KPM_ListInstalledPackages(kpm, &installed_package_count,&installed_packages)) != KPM_OK)
     {
-        kpmio->log(KPM_VERBOSITY_ERROR, "Could not list packages: (%i) %s", res, KPM_ErrorToString(res));
+        kpmio->log(KPM_VERBOSITY_ERROR, "Could not list packages: (%i) %s", res, KPM_ResultStr(res));
         KPM_FreeInstalledPackageList(installed_package_count, installed_packages);
         return res;
     }
@@ -247,10 +247,7 @@ KPM_Result AddInstalledPackagesToGraph(KPM *kpm, DependencyGraph *graph, NodeIdx
             kpmio->log(KPM_VERBOSITY_DEBUG, "- %s/%s (%i.%i.%i)", artifact.repository, artifact.id, artifact.version.major, artifact.version.minor, artifact.version.patch);
             NodeIdx idx = DepGraph_CreateTargetNode(
                 graph,
-                (KPM_InstallTarget) {
-                    .type = INSTALL_ARTIFACT,
-                    .artifact = artifact
-                },
+                KPM_CreateInstallTargetArtifact(artifact),
                 GT_PRIORITY_NONE
             );
             DepGraph_AddDepTarget(graph, dep_idx, idx);
@@ -334,7 +331,7 @@ KPM_Result KPM_InstallPackages(KPM *kpm, size_t target_count, KPM_InstallTarget 
             .type = GT_DEPENDENCY,
             .priority = GT_PRIORITY_EXPLICIT,
             .dependency = {
-                .id = NULL,
+                .id = "",
                 .min_version = { 0, 0, 0 },
                 .max_version = { 0, 0, 0 }
             }
@@ -393,7 +390,7 @@ KPM_Result KPM_InstallPackages(KPM *kpm, size_t target_count, KPM_InstallTarget 
     KPM_InstalledPackage *installed_packages;
     if ((res = KPM_ListInstalledPackages(kpm, &installed_package_count,&installed_packages)) != KPM_OK)
     {
-        kpmio->log(KPM_VERBOSITY_ERROR, "Could not list packages: (%i) %s", res, KPM_ErrorToString(res));
+        kpmio->log(KPM_VERBOSITY_ERROR, "Could not list packages: (%i) %s", res, KPM_ResultStr(res));
         Resolver_FreeState(state);
         KPM_FreeInstalledPackageList(installed_package_count, installed_packages);
         return res;
