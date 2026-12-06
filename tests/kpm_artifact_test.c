@@ -6,11 +6,11 @@
 int main(int argc, char *argv[])
 {
     KPM *kpm = initialise_kpm_with_repos(argc, argv);
-    ASSERT_HD(KPM_UpdateIndex(kpm, &kpmio), KPM_OK);
+    ASSERT_HD_KPM(KPM_UpdateIndex(kpm, &kpmio), KPM_OK);
 
     KPM_Artifact artifact;
     SemVer version = { .major = 1, .minor = 2, .patch = 3 };
-    ASSERT_HD(KPM_GetArtifact(kpm, "testrepo", "testpackage", version, &artifact), KPM_OK);
+    ASSERT_HD_KPM(KPM_GetArtifact(kpm, "testrepo", "testpackage", version, &artifact), KPM_OK);
     ASSERT_HD_STR(artifact.repository, "testrepo");
     ASSERT_HD_STR(artifact.id, "testpackage");
     ASSERT_HD_STR(artifact.url, "/packages/testpackage/artifacts/testpackage_1.2.3_kindlepw2_kindlehf.kpkg");
@@ -19,7 +19,7 @@ int main(int argc, char *argv[])
     ASSERT_HD_SEMVER(artifact.version, version);
     KPM_FreeArtifact(&artifact);
 
-    ASSERT_HD(KPM_GetArtifact(kpm, NULL, "testpackage", version, &artifact), KPM_OK);
+    ASSERT_HD_KPM(KPM_GetArtifact(kpm, NULL, "testpackage", version, &artifact), KPM_OK);
     ASSERT_HD_STR(artifact.repository, "testrepo");
     ASSERT_HD_STR(artifact.id, "testpackage");
     ASSERT_HD_STR(artifact.url, "/packages/testpackage/artifacts/testpackage_1.2.3_kindlepw2_kindlehf.kpkg");
@@ -32,11 +32,11 @@ int main(int argc, char *argv[])
     add_repository(kpm, cur_path, "resources/valid_repo_manifests/valid_v2.json");
     add_repository(kpm, cur_path, "resources/valid_repo_manifests/valid_v3.json");
     free(cur_path);
-    ASSERT_HD(KPM_UpdateIndex(kpm, &kpmio), KPM_OK);
+    ASSERT_HD_KPM(KPM_UpdateIndex(kpm, &kpmio), KPM_OK);
     
-    ASSERT_HD(KPM_GetArtifact(kpm, "testrepov2", "testpackage", version, &artifact), KPM_SQLITE_ERROR);
+    ASSERT_HD_KPM(KPM_GetArtifact(kpm, "testrepov2", "testpackage", version, &artifact), KPM_SQLITE_ERROR);
     version = (SemVer) { 0, 2, 0 };
-    ASSERT_HD(KPM_GetArtifact(kpm, "testrepov2", "testpackage", version, &artifact), KPM_OK);
+    ASSERT_HD_KPM(KPM_GetArtifact(kpm, "testrepov2", "testpackage", version, &artifact), KPM_OK);
     ASSERT_HD_STR(artifact.repository, "testrepov2");
     ASSERT_HD_STR(artifact.id, "testpackage");
     ASSERT_HD_STR(artifact.url, "packages/test/artifacts/test_0.2.0_kindlehf-kindlepw2_compat.kpkg");
@@ -48,10 +48,10 @@ int main(int argc, char *argv[])
     size_t dependency_count;
     KPM_Dependency *dependencies;
     version = (SemVer) { 7, 8, 9 };
-    ASSERT_HD(KPM_GetArtifact(kpm, "testrepo", "testpackage_manydep", version, &artifact), KPM_OK);
-    ASSERT_HD(KPM_ListArtifactDependencies(kpm, artifact.repository, artifact.id, artifact.url, &dependency_count, NULL), KPM_OK);
+    ASSERT_HD_KPM(KPM_GetArtifact(kpm, "testrepo", "testpackage_manydep", version, &artifact), KPM_OK);
+    ASSERT_HD_KPM(KPM_ListArtifactDependencies(kpm, artifact.repository, artifact.id, artifact.url, &dependency_count, NULL), KPM_OK);
     ASSERT_HD(dependency_count, 4);
-    ASSERT_HD(KPM_ListArtifactDependencies(kpm, artifact.repository, artifact.id, artifact.url, &dependency_count, &dependencies), KPM_OK);
+    ASSERT_HD_KPM(KPM_ListArtifactDependencies(kpm, artifact.repository, artifact.id, artifact.url, &dependency_count, &dependencies), KPM_OK);
     ASSERT_HD(dependency_count, 4);
     KPM_FreeArtifact(&artifact);
 
@@ -97,7 +97,7 @@ int main(int argc, char *argv[])
     KPM_FreeDependencyList(dependency_count, dependencies);
 
     version = (SemVer) { 4294967295, 4294967295, 4294967295 };
-    ASSERT_HD(KPM_GetArtifact(kpm, "testrepo", "testpackage", version, &artifact), KPM_OK);
+    ASSERT_HD_KPM(KPM_GetArtifact(kpm, "testrepo", "testpackage", version, &artifact), KPM_OK);
     ASSERT_HD_STR(artifact.repository, "testrepo");
     ASSERT_HD_STR(artifact.id, "testpackage");
     ASSERT_HD_STR(artifact.url, "/packages/testpackage/artifacts/testpackage_4294967295.4294967295.4294967295_kindlepw2_kindlehf.kpkg");
@@ -107,7 +107,7 @@ int main(int argc, char *argv[])
     KPM_FreeArtifact(&artifact);
 
     version = (SemVer) { 0, 0, 0 };
-    ASSERT_HD(KPM_GetArtifact(kpm, "testrepo", "testpackage", version, &artifact), KPM_OK);
+    ASSERT_HD_KPM(KPM_GetArtifact(kpm, "testrepo", "testpackage", version, &artifact), KPM_OK);
     ASSERT_HD_STR(artifact.repository, "testrepo");
     ASSERT_HD_STR(artifact.id, "testpackage");
     ASSERT_HD_STR(artifact.url, "/packages/testpackage/artifacts/testpackage_0.0.0_kindlepw2_kindlehf.kpkg");

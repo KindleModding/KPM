@@ -25,11 +25,11 @@ KPM *initialise_kpm_with_repos(int argc, char *argv[])
     char *cur_path = get_path(argc, argv);
 
     char *repo_path = asprintf_hd("file://%s/resources/test_repo/manifest.json", cur_path);
-    ASSERT_HD(KPM_AddRepository(kpm, repo_path, NULL, &kpmio), KPM_OK);
+    ASSERT_HD_KPM(KPM_AddRepository(kpm, repo_path, NULL, &kpmio), KPM_OK);
     free(repo_path);
 
     repo_path = asprintf_hd("file://%s/resources/test_repo2/manifest.json", cur_path);
-    ASSERT_HD(KPM_AddRepository(kpm, repo_path, NULL, &kpmio), KPM_OK);
+    ASSERT_HD_KPM(KPM_AddRepository(kpm, repo_path, NULL, &kpmio), KPM_OK);
     free(repo_path);
     free(cur_path);
 
@@ -39,7 +39,7 @@ KPM *initialise_kpm_with_repos(int argc, char *argv[])
 void add_repository(KPM *kpm, char *cur_path, char *path)
 {
     char *repo_path = asprintf_hd("file://%s/%s", cur_path, path);
-    ASSERT_HD(KPM_AddRepository(kpm, repo_path, NULL, &kpmio), KPM_OK);
+    ASSERT_HD_KPM(KPM_AddRepository(kpm, repo_path, NULL, &kpmio), KPM_OK);
     free(repo_path);
 }
 
