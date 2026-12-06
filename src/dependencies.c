@@ -800,7 +800,7 @@ bool Resolver_Next(Resolver_State *state, KPMIO *kpmio)
 bool Resolver_Backtrack(Resolver_State *state, NodeIdx dependency_idx, KPMIO *kpmio)
 {
     NodeIdx dep_traversed_idx = dependency_idx;
-    for (;;)
+    while (--state->ttl > 0)
     {
         // Get first instance of the dependency and the picked target
         dep_traversed_idx = TraversedNodeArray_FindFirstByNodeIdx(state->traversed_nodes, dep_traversed_idx);
@@ -841,7 +841,7 @@ Resolver_State *Resolver_Resolve(DependencyGraph *graph, NodeIdx root, KPMIO *kp
     *state = (Resolver_State) {
         .graph = graph,
         .traversed_nodes = TraversedNodeArray_Create(),
-        .ttl = 5000
+        .ttl = 10
     };
 
     TraversedNodeArray_Add(state->traversed_nodes, (TraversedNode) {
@@ -850,10 +850,8 @@ Resolver_State *Resolver_Resolve(DependencyGraph *graph, NodeIdx root, KPMIO *kp
         .connected_idx = -1
     });
 
-    while (state->ttl > 0)
+    while (--state->ttl > 0)
     {
-        state->ttl--;
-
         const size_t current_node_traversed_idx = TraversedNodeArray_Size(state->traversed_nodes) - 1;
         const TraversedNode current_node_traversed = TraversedNodeArray_Get(state->traversed_nodes, current_node_traversed_idx);
         const DepGraph_Node current_node = state->graph->nodes[current_node_traversed.node_idx]; // Current node
@@ -934,7 +932,8 @@ Resolver_State *Resolver_Resolve(DependencyGraph *graph, NodeIdx root, KPMIO *kp
 
     if (state->ttl == 0)
     {
-        kpmio->log(KPM_VERBOSITY_ERROR, "Resolver exploded.");
+        kpmio->log(KPM_VERBOSITY_ERROR, "Resolver exploded. Graph may not be resolvable.");
+        kpmio->log(KPM_VERBOSITY_ERROR, "Please report this to Hackerdude.");
         Resolver_FreeState(state);
         return NULL; // Resolution failure
     }
