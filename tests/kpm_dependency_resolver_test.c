@@ -77,6 +77,49 @@ int main(int argc, char *argv[])
     Resolver_FreeState(state);
     DepGraph_FreeGraph(graph);
 
+
+
+    // Test evil1
+    graph = SetupGraph(kpm, "testrepo", "evil1", (SemVer){1,0,0});
+    state = Resolver_Resolve(graph, 0, &kpmio);
+    ASSERT_HD(!state, false);
+    TraversedNodeArray_ForEachIndex(state->traversed_nodes, i, current)
+        kpmio.log(KPM_VERBOSITY_DEBUG, "%i, %i", current.node_idx, current.parent_traversed_idx);
+    
+    for (int i=0; i <= 14; i++)
+        ASSERT_HD(TraversedNodeArray_Get(state->traversed_nodes, i).node_idx, i);
+    ASSERT_HD(TraversedNodeArray_Get(state->traversed_nodes, 15).node_idx, 19);
+    ASSERT_HD(TraversedNodeArray_Get(state->traversed_nodes, 16).node_idx, 20);
+    ASSERT_HD(TraversedNodeArray_Get(state->traversed_nodes, 17).node_idx, 21);
+    Resolver_FreeState(state);
+    DepGraph_FreeGraph(graph);
+
+
+
+    // Test backtracking
+    graph = SetupGraph(kpm, "testrepo", "backtrack", (SemVer){1,0,0});
+    state = Resolver_Resolve(graph, 0, &kpmio);
+    ASSERT_HD(!state, false);
+    TraversedNodeArray_ForEachIndex(state->traversed_nodes, i, current)
+        kpmio.log(KPM_VERBOSITY_DEBUG, "%i, %i", current.node_idx, current.parent_traversed_idx);
+    
+    for (int i=0; i <= 4; i++)
+        ASSERT_HD(TraversedNodeArray_Get(state->traversed_nodes, i).node_idx, i);
+    ASSERT_HD(TraversedNodeArray_Get(state->traversed_nodes, 5).node_idx, 13);
+    ASSERT_HD(TraversedNodeArray_Get(state->traversed_nodes, 6).node_idx, 15);
+    ASSERT_HD(TraversedNodeArray_Get(state->traversed_nodes, 7).node_idx, 16);
+    ASSERT_HD(TraversedNodeArray_Get(state->traversed_nodes, 8).node_idx, 17);
+    ASSERT_HD(TraversedNodeArray_Get(state->traversed_nodes, 9).node_idx, 18);
+    ASSERT_HD(TraversedNodeArray_Get(state->traversed_nodes, 10).node_idx, 19);
+    ASSERT_HD(TraversedNodeArray_Get(state->traversed_nodes, 11).node_idx, 20);
+    Resolver_FreeState(state);
+    DepGraph_FreeGraph(graph);
+
+
+
+
+
+
     KPM_Cleanup(kpm);
     free(cur_path);
 }
