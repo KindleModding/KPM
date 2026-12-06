@@ -43,7 +43,7 @@ typedef enum
     KPM_RESOLUTION_ERROR            /**< BIG BAD! */
 } KPM_Result;
 
-const char *KPM_ErrorToString(KPM_Result error);
+const char *KPM_ResultStr(KPM_Result error);
 
 /**
 * @brief A repository that KPM is using
@@ -151,6 +151,7 @@ typedef struct
     int max_connections; /**< Maximum number of parallel connections to hold when downloading stuff */
 } KPM;
 
+KPM_InstallTarget KPM_CreateInstallTargetArtifact(KPM_Artifact artifact);
 char *KPM_GetInstallTargetId(KPM_InstallTarget target);
 SemVer KPM_GetInstallTargetVersion(KPM_InstallTarget target);
 int KPM_GetInstallTargetDependencies(KPM *kpm, KPM_InstallTarget target, KPM_Dependency **dependencies);

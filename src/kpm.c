@@ -6,7 +6,7 @@
 #include "internal_utils.h"
 #include "sqlite3.h"
 
-const char *KPM_ErrorToString(KPM_Result error)
+const char *KPM_ResultStr(KPM_Result error)
 {
     switch (error)
     {

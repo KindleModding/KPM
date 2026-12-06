@@ -1,6 +1,26 @@
 #include "kpm/kpkg.h"
 #include "kpm/kpm.h"
 #include <stdlib.h>
+#include <string.h>
+
+/**
+ * @brief Copies an artifact into an InstallTarget (the artifact can be freed afterwards)
+ * 
+ * @param artifact 
+ * @return KPM_InstallTarget 
+ */
+KPM_InstallTarget KPM_CreateInstallTargetArtifact(KPM_Artifact artifact)
+{
+    KPM_InstallTarget target = {
+        .type = INSTALL_ARTIFACT,
+        .artifact = artifact
+    };
+    target.artifact.repository = strdup(target.artifact.repository);
+    target.artifact.id = strdup(target.artifact.id);
+    target.artifact.url = strdup(target.artifact.url);
+    target.artifact.digest = strdup(target.artifact.digest);
+    return target;
+}
 
 char *KPM_GetInstallTargetId(KPM_InstallTarget target)
 {
