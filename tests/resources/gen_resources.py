@@ -43,10 +43,8 @@ generate_repo1.append(cyclic_dep)
 generate_repo1.append(cyclic_dep2)
 generate_repo1.append(cyclic_dep3)
 
-test_package_1_2_3 = Generatable("testpackage", Version(1, 2, 3))
-test_package_nonexistdep_4_5_6 = Generatable("testpackage", Version(4, 5, 6), { "nonexistent": Dependency() })
 test_package_manydep_7_8_9 = Generatable(
-    "testpackage",
+    "testpackage_manydep",
     Version(7, 8, 9),
     {
         "kpm": Dependency(Version(1, 0, 0)),
@@ -55,6 +53,9 @@ test_package_manydep_7_8_9 = Generatable(
         "testdep": Dependency(None, Version(4, 5, 6))
     }
 )
+generate_repo1.append(test_package_manydep_7_8_9)
+
+test_package_1_2_3 = Generatable("testpackage", Version(1, 2, 3))
 test_package_2_0_0 = Generatable("testpackage", Version(2, 0, 0))
 test_package_2_1_0 = Generatable("testpackage", Version(2, 1, 0))
 test_package_2_2_0 = Generatable("testpackage", Version(2, 2, 0))
@@ -64,8 +65,6 @@ test_dep_1_5_0 = Generatable("testdep", Version(1, 5, 0))
 test_package_2_2_0.add_dependency(test_dep_1_0_0)
 test_package_3_0_0.add_dependency(test_dep_1_5_0)
 generate_repo1.append(test_package_1_2_3)
-generate_repo1.append(test_package_nonexistdep_4_5_6)
-generate_repo1.append(test_package_manydep_7_8_9)
 generate_repo1.append(test_package_2_0_0)
 generate_repo1.append(test_package_2_1_0)
 generate_repo1.append(test_package_2_2_0)
@@ -131,6 +130,20 @@ generate_repo1.append(backtrack)
 
 evil2 = Generatable("evil2", Version(1, 0, 0), { "backtrack": Dependency(), "evil1": Dependency() })
 generate_repo1.append(evil2)
+
+backtrack_parent = Generatable("backtrack_parent", Version(1, 0, 0))
+backtrack_parent.add_dependency(backtrack_dep1)
+backtrack_parent.add_dependency(backtrack_dep2)
+backtrack_parent.add_dependency(backtrack_dep3)
+backtrack_parent2 = Generatable("backtrack_parent2", Version(1,0,0), { "target_backtrack": Dependency(None, Version(1, 0, 1)) })
+backtrack2 = Generatable("backtrack2", Version(1, 0, 0))
+backtrack2.add_dependency(backtrack_parent)
+backtrack2.add_dependency(backtrack_parent2)
+
+generate_repo1.append(backtrack_parent)
+generate_repo1.append(backtrack_parent2)
+generate_repo1.append(backtrack2)
+
 
 dir = os.path.dirname(__file__)
 src_dir = os.path.join(dir, "test_repo_src")

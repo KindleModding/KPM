@@ -48,7 +48,7 @@ int main(int argc, char *argv[])
     size_t dependency_count;
     KPM_Dependency *dependencies;
     version = (SemVer) { 7, 8, 9 };
-    ASSERT_HD(KPM_GetArtifact(kpm, "testrepo", "testpackage", version, &artifact), KPM_OK);
+    ASSERT_HD(KPM_GetArtifact(kpm, "testrepo", "testpackage_manydep", version, &artifact), KPM_OK);
     ASSERT_HD(KPM_ListArtifactDependencies(kpm, artifact.repository, artifact.id, artifact.url, &dependency_count, NULL), KPM_OK);
     ASSERT_HD(dependency_count, 4);
     ASSERT_HD(KPM_ListArtifactDependencies(kpm, artifact.repository, artifact.id, artifact.url, &dependency_count, &dependencies), KPM_OK);

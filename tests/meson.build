@@ -8,6 +8,13 @@ run_command(
     check: true
 )
 
+configure_file(
+  input: 'resources/gen_resources.py',
+  output: 'gen_resources.py',
+  install_dir: 'resources/',
+  copy: true
+)
+
 run_command(
     'bash', '-c', 'python $MESON_BUILD_ROOT/tests/resources/gen_resources.py',
     check: true
