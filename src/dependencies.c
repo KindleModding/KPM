@@ -777,11 +777,7 @@ bool Resolver_Next(Resolver_State *state, KPMIO *kpmio)
         DepGraph_Node parent_node = state->graph->nodes[parent_traversed_node.node_idx];
         if (
             current_traversed_node.connected_idx == NodeIdxArray_Size(parent_node.connected) - 1 ||
-            (
-                // Check that the parent is the DEPENDENCY for this behaviour as Resolver_Next may be called when the last node is a DEPENDENCY if the DEPENDENCY is already resolved!
-                parent_node.gt.type == GT_DEPENDENCY && // We should move up _regardless_ if we are the recently resolved ARTIFACT
-                current_traversed_node.node_idx == TraversedNodeArray_Get(state->traversed_nodes, TraversedNodeArray_Size(state->traversed_nodes) - 1).node_idx
-            )
+            parent_node.gt.type == GT_DEPENDENCY
         )
         {
             current_traversed_node_idx = parent_traversed_node_idx;
