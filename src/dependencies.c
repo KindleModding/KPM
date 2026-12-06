@@ -685,6 +685,7 @@ bool DepGraph_FillGraphFromTarget(KPM *kpm, DependencyGraph *graph, NodeIdx targ
 
         // Gotta make AND POPULATE the dep node ourselves!
         NodeIdx dep_idx = DepGraph_CreateDependencyNode(graph, dep);
+        DepGraph_AddTargetDep(graph, target_node_id, dep_idx);
 
         // For each target in the graph that fits, add it to our dependency
         DepGraph_AddExistingTargetsToDependency(graph, dep_idx);
@@ -761,8 +762,6 @@ bool Resolver_Next(Resolver_State *state, KPMIO *kpmio)
     {
         current_traversed_node = TraversedNodeArray_Get(state->traversed_nodes, current_traversed_node_idx);
         parent_traversed_node = TraversedNodeArray_Get(state->traversed_nodes, parent_traversed_node_idx);
-        assert(current_traversed_node.node_idx != -1);
-        assert(parent_traversed_node.node_idx != -1);
 
         DepGraph_Node parent_node = state->graph->nodes[parent_traversed_node.node_idx];
         if (
@@ -770,6 +769,9 @@ bool Resolver_Next(Resolver_State *state, KPMIO *kpmio)
             current_traversed_node.connected_idx == NodeIdxArray_Size(parent_node.connected) - 1
         )
         {
+            if (parent_traversed_node_idx == -1)
+                return false; // We reached the top of the graph
+
             current_traversed_node_idx = parent_traversed_node_idx;
             parent_traversed_node_idx = parent_traversed_node.parent_traversed_idx;
             continue;
