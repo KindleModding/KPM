@@ -320,8 +320,8 @@ void DepGraph_AddDepTarget(DependencyGraph *graph, NodeIdx dep_node_idx, NodeIdx
         if (current == target_node_idx)
             return;
     
-    NodeIdx insertionIndex = graph->nodes[dep_node_idx].connected->count - 1;
-    for (; insertionIndex > 0; insertionIndex--)
+    NodeIdx insertionIndex = graph->nodes[dep_node_idx].connected->count;
+    for (; insertionIndex > 0; --insertionIndex)
     {
         DepGraph_Node prev_node = graph->nodes[graph->nodes[dep_node_idx].connected->items[insertionIndex - 1]];
         if (prev_node.gt.priority > target_node.gt.priority)
@@ -763,13 +763,16 @@ bool Resolver_Next(Resolver_State *state, KPMIO *kpmio)
         parent_traversed_node = TraversedNodeArray_Get(state->traversed_nodes, parent_traversed_node_idx);
 
         DepGraph_Node parent_node = state->graph->nodes[parent_traversed_node.node_idx];
+        kpmio->log(KPM_VERBOSITY_DEBUG, "[NEXT] At %i, Connected IDX: %i/%i", current_traversed_node_idx, current_traversed_node.connected_idx, NodeIdxArray_Size(parent_node.connected));
         if (
             parent_node.gt.type != GT_DEPENDENCY ||
-            current_traversed_node.connected_idx == NodeIdxArray_Size(parent_node.connected) - 1
+            current_traversed_node.connected_idx == NodeIdxArray_Size(parent_node.connected) - 1 ||
+            current_traversed_node.node_idx == TraversedNodeArray_Get(state->traversed_nodes, TraversedNodeArray_Size(state->traversed_nodes) - 1).node_idx
         )
         {
             current_traversed_node_idx = parent_traversed_node_idx;
             parent_traversed_node_idx = parent_traversed_node.parent_traversed_idx;
+            kpmio->log(KPM_VERBOSITY_DEBUG, "[NEXT] Moving up to %i", current_traversed_node);
             continue;
         }
 
@@ -908,20 +911,19 @@ Resolver_State *Resolver_Resolve(DependencyGraph *graph, NodeIdx root, KPMIO *kp
         // Target node
         kpmio->log(KPM_VERBOSITY_DEBUG, "Resolving target (%i) %s", current_node_traversed.node_idx, DepGraph_GetTargetId(current_node.gt));
 
-        // Check if previously traversed
-        if (TraversedNodeArray_FindFirstByNodeIdx(state->traversed_nodes, current_node_traversed.node_idx) < current_node_traversed_idx)
-            if (!Resolver_Next(state, kpmio))
-                break; // If there is no next after this empty target, we're done!
-
-        if (NodeIdxArray_Size(current_node.connected) > 0)
+        // Check if not previously traversed
+        if (TraversedNodeArray_FindFirstByNodeIdx(state->traversed_nodes, current_node_traversed.node_idx) == current_node_traversed_idx)
         {
-            kpmio->log(KPM_VERBOSITY_DEBUG, "Resolving target dependencies...");
-            TraversedNodeArray_Add(state->traversed_nodes, (TraversedNode) {
-                .node_idx = NodeIdxArray_Get(current_node.connected, 0),
-                .parent_traversed_idx = current_node_traversed_idx,
-                .connected_idx = 0
-            });
-            continue;
+            if (NodeIdxArray_Size(current_node.connected) > 0)
+            {
+                kpmio->log(KPM_VERBOSITY_DEBUG, "Resolving target dependencies...");
+                TraversedNodeArray_Add(state->traversed_nodes, (TraversedNode) {
+                    .node_idx = NodeIdxArray_Get(current_node.connected, 0),
+                    .parent_traversed_idx = current_node_traversed_idx,
+                    .connected_idx = 0
+                });
+                continue;
+            }
         }
 
         // Empty target, move to next
