@@ -51,7 +51,15 @@
     {                                                                                                       \
         array->alloc = size;                                                                                \
         array->count = size;                                                                                \
-        array->items = realloc(array->items, sizeof(type) * array->alloc);                                  \
+        if (size == 0)                                                                                      \
+        {                                                                                                   \
+            free(array->items);                                                                             \
+            array->items = NULL;                                                                            \
+        }                                                                                                   \
+        else                                                                                                \
+        {                                                                                                   \
+            array->items = realloc(array->items, sizeof(type) * array->alloc);                              \
+        }                                                                                                   \
     }                                                                                                       \
                                                                                                             \
     void type##Array_Add(type##Array *array, type item)                                                     \
