@@ -117,7 +117,7 @@ typedef struct {
 void Resolver_FreeState(Resolver_State *state);
 
 bool Resolver_Next(Resolver_State *state, KPMIO *kpmio);
-bool Resolver_Backtrack(Resolver_State *state, NodeIdx dependency_idx, KPMIO *kpmio);
+bool Resolver_Backtrack(Resolver_State *state, size_t dep_traversed_idx, KPMIO *kpmio);
 Resolver_State *Resolver_Resolve(DependencyGraph *graph, NodeIdx root, KPMIO *kpmio);
 
 #endif

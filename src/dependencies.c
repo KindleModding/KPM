@@ -797,42 +797,51 @@ bool Resolver_Next(Resolver_State *state, KPMIO *kpmio)
  * @return true 
  * @return false 
  */
-bool Resolver_Backtrack(Resolver_State *state, NodeIdx dependency_idx, KPMIO *kpmio)
-{
-    NodeIdx dep_traversed_idx = dependency_idx;
-    while (--state->ttl > 0)
+bool Resolver_Backtrack(Resolver_State *state, size_t dep_traversed_idx, KPMIO *kpmio)
+{    
+    // Get first instance of the dependency and the picked target
+    kpmio->log(KPM_VERBOSITY_DEBUG, "Backtracking targeting %i", dep_traversed_idx);
+    TraversedNode dep_traversed;
+    TraversedNode picked_target_traversed;
+    DepGraph_Node dep_node;
+
+    while (--state->ttl)
     {
-        // Get first instance of the dependency and the picked target
-        dep_traversed_idx = TraversedNodeArray_FindFirstByNodeIdx(state->traversed_nodes, dep_traversed_idx);
-        TraversedNode dep_traversed = TraversedNodeArray_Get(state->traversed_nodes, dep_traversed_idx);
-        TraversedNode picked_target_traversed = TraversedNodeArray_Get(state->traversed_nodes, dep_traversed_idx + 1);
-        assert(picked_target_traversed.parent_traversed_idx == dep_traversed_idx);
+        dep_traversed = TraversedNodeArray_Get(state->traversed_nodes, dep_traversed_idx);
+        picked_target_traversed = TraversedNodeArray_Get(state->traversed_nodes, dep_traversed_idx + 1);
+        dep_node = state->graph->nodes[dep_traversed.node_idx];
 
-        DepGraph_Node dep_node = state->graph->nodes[dep_traversed.node_idx];
-        kpmio->log(KPM_VERBOSITY_DEBUG, "Backtracking: (%i) %s", dep_traversed.node_idx, DepGraph_GetTargetId(dep_node.gt));
-        if (picked_target_traversed.connected_idx == NodeIdxArray_Size(dep_node.connected) - 1)
-        {
-            // Backtrack to the parent dependency!
-            do
-            {
-                if (dep_traversed.parent_traversed_idx == -1)
-                    return false; // It's dependover, there are no more parents
-
-                dep_traversed_idx = TraversedNodeArray_Get(state->traversed_nodes, dep_traversed_idx).parent_traversed_idx;
-            } while (state->graph->nodes[TraversedNodeArray_Get(state->traversed_nodes, dep_traversed_idx).node_idx].gt.type != GT_DEPENDENCY);
-            continue;
-        }
-
-        // Oh goody, we have backtracked enough
-        NodeIdx connected_idx = picked_target_traversed.connected_idx + 1;
-        TraversedNodeArray_Truncate(state->traversed_nodes, dep_traversed_idx + 1);
-        TraversedNodeArray_Add(state->traversed_nodes, (TraversedNode) {
-            .node_idx = NodeIdxArray_Get(dep_node.connected, connected_idx),
-            .connected_idx = connected_idx,
-            .parent_traversed_idx = dep_traversed_idx
-        });
-        return true;
+        kpmio->log(KPM_VERBOSITY_DEBUG, "Resultion is %i/%i", picked_target_traversed.connected_idx+1, NodeIdxArray_Size(dep_node.connected));
+        if (picked_target_traversed.connected_idx < NodeIdxArray_Size(dep_node.connected) - 1)
+            break;
+        
+        kpmio->log(KPM_VERBOSITY_DEBUG, "Going up to parent...");
+        if (dep_traversed.parent_traversed_idx == -1)
+            return false;
+        dep_traversed_idx = dep_traversed.parent_traversed_idx;
+        continue;
     }
+    
+    if (state->ttl == 0)
+        return false;
+
+    // Oh goody, we have backtracked enough
+    TraversedNode current;
+    kpmio->log(KPM_VERBOSITY_DEBUG, "Old state:");
+    TraversedNodeArray_ForEachIndex(state->traversed_nodes, i, current)
+        kpmio->log(KPM_VERBOSITY_DEBUG, "%i, %i", current.node_idx, current.parent_traversed_idx);
+    NodeIdx connected_idx = picked_target_traversed.connected_idx + 1;
+    kpmio->log(KPM_VERBOSITY_DEBUG, "Replacing resolution with %i", connected_idx);
+    TraversedNodeArray_Truncate(state->traversed_nodes, dep_traversed_idx + 1);
+    TraversedNodeArray_Add(state->traversed_nodes, (TraversedNode) {
+        .node_idx = NodeIdxArray_Get(dep_node.connected, connected_idx),
+        .connected_idx = connected_idx,
+        .parent_traversed_idx = dep_traversed_idx
+    });
+    kpmio->log(KPM_VERBOSITY_DEBUG, "New state:");
+    TraversedNodeArray_ForEachIndex(state->traversed_nodes, i, current)
+        kpmio->log(KPM_VERBOSITY_DEBUG, "%i, %i", current.node_idx, current.parent_traversed_idx);
+    return true;
 }
 
 Resolver_State *Resolver_Resolve(DependencyGraph *graph, NodeIdx root, KPMIO *kpmio)
@@ -841,7 +850,7 @@ Resolver_State *Resolver_Resolve(DependencyGraph *graph, NodeIdx root, KPMIO *kp
     *state = (Resolver_State) {
         .graph = graph,
         .traversed_nodes = TraversedNodeArray_Create(),
-        .ttl = 10
+        .ttl = 1000
     };
 
     TraversedNodeArray_Add(state->traversed_nodes, (TraversedNode) {
@@ -850,7 +859,7 @@ Resolver_State *Resolver_Resolve(DependencyGraph *graph, NodeIdx root, KPMIO *kp
         .connected_idx = -1
     });
 
-    while (--state->ttl > 0)
+    while (--state->ttl)
     {
         const size_t current_node_traversed_idx = TraversedNodeArray_Size(state->traversed_nodes) - 1;
         const TraversedNode current_node_traversed = TraversedNodeArray_Get(state->traversed_nodes, current_node_traversed_idx);
@@ -861,26 +870,26 @@ Resolver_State *Resolver_Resolve(DependencyGraph *graph, NodeIdx root, KPMIO *kp
             kpmio->log(KPM_VERBOSITY_DEBUG, "Resolving dependency (%i) %s %i.%i.%i - %i.%i.%i", current_node_traversed.node_idx, DepGraph_GetTargetId(current_node.gt), current_node.gt.dependency.min_version.major, current_node.gt.dependency.min_version.minor, current_node.gt.dependency.min_version.patch, current_node.gt.dependency.max_version.major, current_node.gt.dependency.max_version.minor, current_node.gt.dependency.max_version.patch);
 
             // Check if an existing resolution for this dependency id exists
-            NodeIdx picked_target_idx = NODE_NULL;
-            TraversedNode traversed;
-            TraversedNodeArray_ForEachIndex(state->traversed_nodes, i, traversed)
+            bool resolved = false;
+            TraversedNode traversed_picked_target;
+            TraversedNodeArray_ForEachIndex(state->traversed_nodes, i, traversed_picked_target)
             {
-                DepGraph_Node traversed_node = state->graph->nodes[traversed.node_idx];
+                DepGraph_Node traversed_node = state->graph->nodes[traversed_picked_target.node_idx];
                 if (traversed_node.gt.type == GT_DEPENDENCY)
                     continue;
 
                 if (!strcmp(DepGraph_GetTargetId(traversed_node.gt), DepGraph_GetTargetId(current_node.gt)))
                 {
-                    kpmio->log(KPM_VERBOSITY_DEBUG, "Found existing resolution (%i) %s (%i.%i.%i)", traversed.node_idx, DepGraph_GetTargetId(traversed_node.gt), DepGraph_GetTargetVersion(traversed_node.gt).major, DepGraph_GetTargetVersion(traversed_node.gt).minor, DepGraph_GetTargetVersion(traversed_node.gt).patch);
-                    picked_target_idx = traversed.node_idx;
+                    kpmio->log(KPM_VERBOSITY_DEBUG, "Found existing resolution (%i) %s (%i.%i.%i)", traversed_picked_target.node_idx, DepGraph_GetTargetId(traversed_node.gt), DepGraph_GetTargetVersion(traversed_node.gt).major, DepGraph_GetTargetVersion(traversed_node.gt).minor, DepGraph_GetTargetVersion(traversed_node.gt).patch);
+                    resolved = true;
                     break;
                 }
             }
 
-            if (picked_target_idx != NODE_NULL)
+            if (resolved)
             {
                 // Check if the previously picked can resolve this dep
-                NodeIdx connected_idx = NodeIdxArray_FindFirst(current_node.connected, picked_target_idx);
+                NodeIdx connected_idx = NodeIdxArray_FindFirst(current_node.connected, traversed_picked_target.node_idx);
                 if (connected_idx != -1)
                 {
                     if (!Resolver_Next(state, kpmio))
@@ -890,7 +899,7 @@ Resolver_State *Resolver_Resolve(DependencyGraph *graph, NodeIdx root, KPMIO *kp
 
                 // Backtrack
                 kpmio->log(KPM_VERBOSITY_DEBUG, "Conflict detected!");
-                if (!Resolver_Backtrack(state, current_node_traversed.node_idx, kpmio))
+                if (!Resolver_Backtrack(state, traversed_picked_target.parent_traversed_idx, kpmio)) // @TODO: This -1 stuff is a bit of a gamble
                 {
                     Resolver_FreeState(state);
                     return NULL; // Could not backtrack, resolution failure
