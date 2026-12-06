@@ -28,7 +28,7 @@ int main(int argc, char *argv[])
     ASSERT_HD(idx, 0);
 
     NodeIdx idx2 = DepGraph_CreateDependencyNode(graph, (KPM_Dependency) {
-        .id = strdup("dependency_id"),
+        .id = "dependency_id",
         .min_version = SEMVER_MIN,
         .max_version = SEMVER_MAX
     });
@@ -37,12 +37,12 @@ int main(int argc, char *argv[])
     DepGraph_AddTargetDep(graph, idx, idx2);
 
     NodeIdx idx3 = DepGraph_CreateInstalledNode(graph, (KPM_InstalledPackage) {
-        .id = strdup("installed_id"),
+        .id = "installed_id",
         .repository = NULL,
-        .name = strdup("Installed Name"),
-        .author = strdup("Installed Author"),
-        .description = strdup("Installed Description"),
-        .category = strdup("book"),
+        .name = "Installed Name",
+        .author = "Installed Author",
+        .description = "Installed Description",
+        .category = "book",
         .subcategory = NULL,
         .installed_size = 32,
         .version = SEMVER_MIN,
@@ -52,12 +52,12 @@ int main(int argc, char *argv[])
     DepGraph_AddDepTarget(graph, idx2, idx3);
 
     NodeIdx idx4 = DepGraph_CreateInstalledNode(graph, (KPM_InstalledPackage) {
-        .id = strdup("installed_id"),
+        .id = "installed_id",
         .repository = NULL,
-        .name = strdup("Installed Name"),
-        .author = strdup("Installed Author"),
-        .description = strdup("Installed Description"),
-        .category = strdup("book"),
+        .name = "Installed Name",
+        .author = "Installed Author",
+        .description = "Installed Description",
+        .category = "book",
         .subcategory = NULL,
         .installed_size = 32,
         .version = { 1, 2, 3},
@@ -67,12 +67,12 @@ int main(int argc, char *argv[])
     DepGraph_AddDepTarget(graph, idx2, idx4);
 
     NodeIdx idx5 = DepGraph_CreateInstalledNode(graph, (KPM_InstalledPackage) {
-        .id = strdup("installed_id"),
+        .id = "installed_id",
         .repository = NULL,
-        .name = strdup("Installed Name"),
-        .author = strdup("Installed Author"),
-        .description = strdup("Installed Description"),
-        .category = strdup("book"),
+        .name = "Installed Name",
+        .author = "Installed Author",
+        .description = "Installed Description",
+        .category = "book",
         .subcategory = NULL,
         .installed_size = 32,
         .version = SEMVER_MAX,

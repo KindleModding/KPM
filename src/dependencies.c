@@ -501,12 +501,14 @@ NodeIdx DepGraph_CreateInstalledNode(DependencyGraph *graph, KPM_InstalledPackag
         .installed = installed
     };
     gt.installed.id = strdup(gt.installed.id);
-    gt.installed.repository = strdup(gt.installed.repository);
+    if (gt.installed.repository)
+        gt.installed.repository = strdup(gt.installed.repository);
     gt.installed.name = strdup(gt.installed.name);
     gt.installed.author = strdup(gt.installed.author);
     gt.installed.description = strdup(gt.installed.description);
     gt.installed.category = strdup(gt.installed.category);
-    gt.installed.subcategory = strdup(gt.installed.subcategory);
+    if (gt.installed.subcategory)
+        gt.installed.subcategory = strdup(gt.installed.subcategory);
     return DepGraph_AddNode(graph, (DepGraph_Node) {
         .connected = NodeIdxArray_Create(),
         .gt = gt
