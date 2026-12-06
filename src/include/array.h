@@ -91,7 +91,7 @@
                                                                                                             \
     void type##Array_Free(type##Array **array)                                                              \
     {                                                                                                       \
-        if (!*array)                                                                                         \
+        if (!*array)                                                                                        \
             return;                                                                                         \
         free((*array)->items);                                                                              \
         free(*array);                                                                                       \
