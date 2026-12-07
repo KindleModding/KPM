@@ -145,6 +145,22 @@ generate_repo1.append(backtrack_parent2)
 generate_repo1.append(backtrack2)
 
 
+
+backtrack3_parent = Generatable("backtrack3_parent", Version(2, 0, 0))
+backtrack3_parent.add_dependency(backtrack_target5, Version(5, 0, 0))
+backtrack3_parent2 = Generatable("backtrack3_parent", Version(2, 0, 0))
+backtrack3_parent2.add_dependency(backtrack_target1, None, Version(5, 0, 0))
+backtrack3_trigger = Generatable("backtrack3_trigger", Version(1, 0, 0))
+backtrack3_trigger.add_dependency(backtrack_target1, None, Version(4, 0, 0))
+backtrack3 = Generatable("backtrack3", Version(1, 0, 0), { "backtrack3_parent": Dependency(), "backtrack3_trigger": Dependency() })
+
+generate_repo1.append(backtrack3_parent)
+generate_repo1.append(backtrack3_parent2)
+generate_repo1.append(backtrack3_trigger)
+generate_repo1.append(backtrack3)
+
+
+
 dir = os.path.dirname(__file__)
 src_dir = os.path.join(dir, "test_repo_src")
 repo_dir = os.path.join(dir, "test_repo")

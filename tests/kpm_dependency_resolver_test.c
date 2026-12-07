@@ -156,6 +156,24 @@ int main(int argc, char *argv[])
 
 
 
+    // Test backtrack3
+    NodeIdx expected3[] = {
+        0, 1, 2, 3, 4,
+        6,
+        9, 10, 11
+    };
+    graph = SetupGraph(kpm, "testrepo", "backtrack3", (SemVer){1,0,0});
+    state = Resolver_Resolve(graph, 0, &kpmio);
+    ASSERT_HD(!state, false);
+    TraversedNodeArray_ForEachIndex(state->traversed_nodes, i, current)
+        kpmio.log(KPM_VERBOSITY_DEBUG, "%i, %i", current.node_idx, current.parent_traversed_idx);
+
+    TraversedNodeArray_ForEachIndex(state->traversed_nodes, i, current)
+        ASSERT_HD(current.node_idx, expected3[i]);
+    
+    Resolver_FreeState(state);
+    DepGraph_FreeGraph(graph);
+
 
 
 
