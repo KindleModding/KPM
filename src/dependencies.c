@@ -772,7 +772,7 @@ bool Resolver_Next(Resolver_State *state, KPMIO *kpmio)
     {
         current_traversed_node = TraversedNodeArray_Get(state->traversed_nodes, current_traversed_node_idx);
         parent_traversed_node = TraversedNodeArray_Get(state->traversed_nodes, parent_traversed_node_idx);
-        kpmio->log(KPM_VERBOSITY_DEBUG, "[NEXT] %i/%i", current_traversed_node.node_idx, parent_traversed_node.node_idx);
+        kpmio->log(KPM_VERBOSITY_DEBUG, "[NEXT] C:%i P:%i", current_traversed_node.node_idx, parent_traversed_node.node_idx);
 
         DepGraph_Node parent_node = state->graph->nodes[parent_traversed_node.node_idx];
         if (

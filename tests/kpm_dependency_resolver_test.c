@@ -158,9 +158,10 @@ int main(int argc, char *argv[])
 
     // Test backtrack3
     NodeIdx expected3[] = {
-        0, 1, 2, 3, 4,
-        6,
-        9, 10, 11
+        0, 1, 2,
+        11, 12,
+        14,
+        17, 18, 19
     };
     graph = SetupGraph(kpm, "testrepo", "backtrack3", (SemVer){1,0,0});
     state = Resolver_Resolve(graph, 0, &kpmio);
@@ -170,6 +171,30 @@ int main(int argc, char *argv[])
 
     TraversedNodeArray_ForEachIndex(state->traversed_nodes, i, current)
         ASSERT_HD(current.node_idx, expected3[i]);
+    
+    Resolver_FreeState(state);
+    DepGraph_FreeGraph(graph);
+
+
+
+    // Test evil3
+    NodeIdx evil3[] = {
+        0, 1, 2, 3, 4,
+        13, 14,
+        17,
+        19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37,
+        42, 43, 44, 45,
+        51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63,
+        22
+    };
+    graph = SetupGraph(kpm, "testrepo", "evil3", (SemVer){1,0,0});
+    state = Resolver_Resolve(graph, 0, &kpmio);
+    ASSERT_HD(!state, false);
+    TraversedNodeArray_ForEachIndex(state->traversed_nodes, i, current)
+        kpmio.log(KPM_VERBOSITY_DEBUG, "%i, %i", current.node_idx, current.parent_traversed_idx);
+
+    TraversedNodeArray_ForEachIndex(state->traversed_nodes, i, current)
+        ASSERT_HD(current.node_idx, evil3[i]);
     
     Resolver_FreeState(state);
     DepGraph_FreeGraph(graph);
