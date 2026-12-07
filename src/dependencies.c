@@ -809,11 +809,6 @@ bool Resolver_Backtrack(Resolver_State *state, KPMIO *kpmio)
     kpmio->log(KPM_VERBOSITY_DEBUG, "Backtracking (%i)...");
     size_t target_dep_traversed_idx = TraversedNodeArray_Size(state->traversed_nodes) - 1;
 
-    TraversedNode current;
-    kpmio->log(KPM_VERBOSITY_DEBUG, "Intitial state:");
-    TraversedNodeArray_ForEachIndex(state->traversed_nodes, i, current)
-        kpmio->log(KPM_VERBOSITY_DEBUG, "%i, %i", current.node_idx, current.parent_traversed_idx);
-
     // Keep going up unless we hit the root...
     TraversedNode current_artifact_traversed;
     TraversedNode current_dep_traversed;
@@ -893,9 +888,6 @@ bool Resolver_Backtrack(Resolver_State *state, KPMIO *kpmio)
         }
     }
 
-    kpmio->log(KPM_VERBOSITY_DEBUG, "Old state:");
-    TraversedNodeArray_ForEachIndex(state->traversed_nodes, i, current)
-        kpmio->log(KPM_VERBOSITY_DEBUG, "%i, %i", current.node_idx, current.parent_traversed_idx);
     NodeIdx connected_idx = current_artifact_traversed.connected_idx + 1;
     kpmio->log(KPM_VERBOSITY_DEBUG, "Replacing resolution with %i", NodeIdxArray_Get(state->graph->nodes[current_dep_traversed.node_idx].connected, connected_idx));
     TraversedNodeArray_Truncate(state->traversed_nodes, current_artifact_traversed.parent_traversed_idx + 1);
@@ -904,9 +896,6 @@ bool Resolver_Backtrack(Resolver_State *state, KPMIO *kpmio)
         .connected_idx = connected_idx,
         .parent_traversed_idx = current_artifact_traversed.parent_traversed_idx
     });
-    kpmio->log(KPM_VERBOSITY_DEBUG, "New state:");
-    TraversedNodeArray_ForEachIndex(state->traversed_nodes, i, current)
-        kpmio->log(KPM_VERBOSITY_DEBUG, "%i, %i", current.node_idx, current.parent_traversed_idx);
 
     return true;
 }
