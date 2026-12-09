@@ -3,9 +3,9 @@ KPM is a lightweight package manager for Kindles.
 
 ## Features
 - Differential streamed upgrades
-  - Packages only download files that has changed when upgrading
+  - Packages only download files that have changed when upgrading
   - Packages are parsed as they are downloaded
-  - See [KPKG Spec.drawio](./docs/KPKGSpec.drawio) and [packages.md](./docs/packages.md) for further information
+  - See [KPKGSpec.drawio](./docs/KPKGSpec.drawio) and [packages.md](./docs/packages.md) for further information
 - Experimental dependency resolution support (Most other Kindle-specific package managers don't seem to offer this)
 - Rootless support
   - KPM is designed to work on an immutable rootfs
