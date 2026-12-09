@@ -152,6 +152,32 @@ int main(int argc, char *argv[])
         else
             kpmio.log(KPM_VERBOSITY_WARN, "There were some errors. Package index will not update until 'kpm update' is run.");
     }
+    else if (strcmp(argv[command_index], "list-packages") == 0)
+    {
+        size_t repository_count = 0;
+        KPM_Repository *repositories;
+        if ((error = KPM_ListRepositories(kpm, &repository_count, &repositories)) != KPM_OK)
+            goto cleanup;
+
+        kpmio.log(KPM_VERBOSITY_INFO, "Repositories:");
+        if (repository_count == 0)
+            kpmio.log(KPM_VERBOSITY_INFO, "There are no repositories to show");
+        for (int i=0; i < repository_count; i++)
+        {
+            size_t package_count = 0;
+            KPM_IndexedPackage *packages;
+            if ((error = KPM_ListRepositoryPackages(kpm, repositories[i].id, &package_count, &packages)) != KPM_OK)
+                goto cleanup;
+
+            kpmio.log(KPM_VERBOSITY_INFO, "%s:", repositories[i].id);
+            if (package_count == 0)
+                kpmio.log(KPM_VERBOSITY_INFO, "There are no packages to show");
+            for (int j=0; j < package_count; j++)
+                kpmio.log(KPM_VERBOSITY_INFO, "  %s\n    %s: %s", packages[j].id, packages[j].name, packages[i].description);
+            KPM_FreeIndexedPackageList(package_count, packages);
+        }
+        KPM_FreeRepositoryList(repository_count, repositories);
+    }
     else if (strcmp(argv[command_index], "list-repo") == 0)
     {
         size_t repository_count = 0;
@@ -163,8 +189,22 @@ int main(int argc, char *argv[])
         if (repository_count == 0)
             kpmio.log(KPM_VERBOSITY_INFO, "There are no repositories to show");
         for (int i=0; i < repository_count; i++)
-            kpmio.log(KPM_VERBOSITY_INFO, "  - %s - %s (%s)", repositories[i].id, repositories[i].name, repositories[i].url);
+            kpmio.log(KPM_VERBOSITY_INFO, "%s\n    %s (%s)", repositories[i].id, repositories[i].name, repositories[i].url);
         KPM_FreeRepositoryList(repository_count, repositories);
+    }
+    else if (strcmp(argv[command_index], "list-installed") == 0)
+    {
+        size_t package_count = 0;
+        KPM_InstalledPackage *installed_packages;
+        if ((error = KPM_ListInstalledPackages(kpm, &package_count, &installed_packages)) != KPM_OK)
+            goto cleanup;
+
+        kpmio.log(KPM_VERBOSITY_INFO, "Installed Packages:");
+        if (package_count == 0)
+            kpmio.log(KPM_VERBOSITY_INFO, "There are no installed packages to show");
+        for (int i=0; i < package_count; i++)
+            kpmio.log(KPM_VERBOSITY_INFO, "%s (%u.%u.%u)\n    %s: %s", installed_packages[i].id, installed_packages[i].version.major, installed_packages[i].version.minor, installed_packages[i].version.patch, installed_packages[i].name, installed_packages[i].description);
+        KPM_FreeInstalledPackageList(package_count, installed_packages);
     }
     else if (strcmp(argv[command_index], "update") == 0)
     {
@@ -210,7 +250,7 @@ int main(int argc, char *argv[])
 
         kpmio.log(KPM_VERBOSITY_INFO, "Found %li package(s) for %s:", package_count, query);
         for (int i = 0; i < package_count; i++)
-            kpmio.log(KPM_VERBOSITY_INFO, "  - %s (%s): %s", packages[i].id, packages[i].name, packages[i].description);
+            kpmio.log(KPM_VERBOSITY_INFO, "%s\n    %s: %s", packages[i].id, packages[i].name, packages[i].description);
 
         KPM_FreeIndexedPackageList(package_count, packages);
         if (package_count == 0)
@@ -396,8 +436,12 @@ add-repo:\n\
     Add a repository from one or more URLs\n\
 remove-repo:\n\
     Remove one or more repositories given one or more IDs\n\
+list:\n\
+    List all installable packages\n\
 list-repo:\n\
     List repositories\n\
+list-installed:\n\
+    List installed packages\n\
 update:\n\
     Update the package index\n\
 search:\n\
