@@ -210,9 +210,16 @@ When `install.sh` fails, `uninstall.sh` is run with the `install_fail` flag (ie:
 When `uninstall.sh` fails, `install.sh` is **NOT** run again, the package is **NOT** marked as uninstalled.
 
 ### Persistent Data
-If packages want to store data between upgrades, they **must not** store it in their unpacked package folder as it will be deleted during upgrades. It is recommended to store configuration and other such data under `/mnt/us/config/<packageid>/`.
+Packages **must not** use their unpacked package folder to store data as this will be overwritten on upgrades.
 
-`uninstall.sh` **must** delete this configuration data if it is run without the `upgrade` argument.
+Packages wanting to store persistent data **must** do so via the following two paths, which will not be altered by KPM on upgrades:
+- `/mnt/us/kpm/config/<packageid>`
+- `/mnt/us/kpm/data/<packageid>`
+
+Packages **must** store configuration data under `/mnt/us/config/<packageid>`.  
+Packages **must** store other persistent data under `/mnt/us/data/<packageid>`.  
+
+Packages **must not** delete these folders in `uninstall.sh`, they will be deleted automatically by KPM on uninstalls.
 
 ### Arguments
 The `upgrade` and `install_fail` flags (when applicable) will be passed as the first argument to the script, ie: `sh install.sh upgrade`, and can be accessed via `$1`.
