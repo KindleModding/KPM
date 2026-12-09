@@ -158,7 +158,7 @@ The platform defines the device and OS architecture of whatever is running KPM. 
 `supported_platforms` is optional, and when present must be an array containing one or more strings with values from the above table.
 
 ## Package Installation
-Packages are installed by unpacking the contents of their `kpkg` file to `/mnt/us/kmc/kpm/packages/<packageid>/`.  
+Packages are installed by unpacking the contents of their `kpkg` file to `/mnt/us/kpm/packages/<packageid>/`.  
 This unpacked data remains there for as long as the package is installed, it is deleted on uninstallation.
 
 ## Hooks

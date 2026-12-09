@@ -144,11 +144,14 @@ typedef struct
 
 typedef struct
 {
-    sqlite3 *db;        /**< The sqlite db object */
-    char *db_path;       /**< The path to KPM's database */
-    char *pkg_path;      /**< The path to KPM packages */
-    char *tmp_path;      /**< The path to store temporary files (ideally on same device as pkg_path) */
-    int max_connections; /**< Maximum number of parallel connections to hold when downloading stuff */
+    sqlite3 *db;            /**< The sqlite db object */
+    char *db_path;          /**< The path to KPM's database */
+    char *pkg_path;         /**< The path to KPM packages */
+    char *config_path;      /**< The path to KPM package configs */
+    char *data_path;        /**< The path to KPM package data */
+    char *tmp_path;         /**< The path to store temporary files (ideally on same device as pkg_path) */
+    char *cache_path;       /**< The path to KPM cache */
+    int max_connections;    /**< Maximum number of parallel connections to hold when downloading stuff */
 } KPM;
 
 KPM_InstallTarget KPM_CreateInstallTargetArtifact(KPM_Artifact artifact);
@@ -163,7 +166,7 @@ int KPM_GetInstallTargetDependencies(KPM *kpm, KPM_InstallTarget target, KPM_Dep
  * @param pkg_path Override the default pkg path (or null)
  * @return KPM* 
  */
-KPM *KPM_InitialiseAdv(char *db_path, char *pkg_path, char *tmp_path);
+KPM *KPM_InitialiseAdv(char *db_path, char *pkg_path, char *config_path, char *data_path, char *tmp_path, char *cache_path);
 
 /**
  * @brief Initialise the KPM object

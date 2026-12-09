@@ -20,7 +20,6 @@
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
-#include "callback.h"
 #include "dependencies.h"
 #include "internal_utils.h"
 #include "uninstall.h"

@@ -48,7 +48,7 @@ int main(int argc, char *argv[])
     if (access(KPM_PATH, R_OK) != 0)
         mkdir_r(KPM_PATH, 0775); //@TODO: New paths too?
 
-    KPM *kpm = KPM_InitialiseAdv(NULL, NULL, NULL);
+    KPM *kpm = KPM_Initialise();
 
     int command_index = -1;
     for (int i=1; i < argc; i++)

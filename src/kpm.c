@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "kpm/kpm.h"
 #include "internal_utils.h"
@@ -199,7 +200,7 @@ void KPM_MigrateDB(sqlite3 *db)
     free(db_version_str);
 }
 
-KPM *KPM_InitialiseAdv(char *db_path, char *pkg_path, char *tmp_path)
+KPM *KPM_InitialiseAdv(char *db_path, char *pkg_path, char *config_path, char *data_path, char *tmp_path, char *cache_path)
 {
     KPM *kpm = malloc(sizeof(KPM));
     kpm->max_connections = 5;
@@ -209,15 +210,30 @@ KPM *KPM_InitialiseAdv(char *db_path, char *pkg_path, char *tmp_path)
     else
         kpm->db_path = asprintf_hd("%s/kpm.db", KPM_PATH);
 
-    if (db_path)
+    if (pkg_path)
         kpm->pkg_path = strdup(pkg_path);
     else
         kpm->pkg_path = asprintf_hd("%s/packages", KPM_PATH);
 
+    if (config_path)
+        kpm->config_path = strdup(config_path);
+    else
+        kpm->config_path = asprintf_hd("%s/config", KPM_PATH);
+
+    if (data_path)
+        kpm->data_path = strdup(data_path);
+    else
+        kpm->data_path = asprintf_hd("%s/data", KPM_PATH);
+
     if (tmp_path)
-        kpm->tmp_path = strdup(tmp_path);
+        kpm->tmp_path = strdup(pkg_path);
     else
         kpm->tmp_path = asprintf_hd("%s/tmp", KPM_PATH);
+
+    if (cache_path)
+        kpm->cache_path = strdup(tmp_path);
+    else
+        kpm->cache_path = asprintf_hd("%s/cache", KPM_PATH);
 
 
     sqlite3_open(kpm->db_path, &kpm->db);
@@ -243,7 +259,7 @@ KPM *KPM_InitialiseAdv(char *db_path, char *pkg_path, char *tmp_path)
  */
 KPM *KPM_Initialise()
 {
-    return KPM_InitialiseAdv(NULL, NULL, NULL);
+    return KPM_Initialise();
 }
 
 void KPM_Cleanup(KPM *kpm)

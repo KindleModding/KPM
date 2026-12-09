@@ -14,7 +14,7 @@
 KPM *initialise_kpm()
 {
     remove("./repo_test.db");
-    return KPM_InitialiseAdv("./repo_test.db", "./packages", "./kpm_tmp");
+    return KPM_InitialiseAdv("./repo_test.db", "./kpm_packages", "./kpm_config", "./kpm_data", "./kpm_tmp", "./kpm_cache");
 }
 
 KPM *initialise_kpm_with_repos(int argc, char *argv[])
