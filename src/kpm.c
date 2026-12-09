@@ -259,7 +259,7 @@ KPM *KPM_InitialiseAdv(char *db_path, char *pkg_path, char *config_path, char *d
  */
 KPM *KPM_Initialise()
 {
-    return KPM_Initialise();
+    return KPM_InitialiseAdv(NULL, NULL, NULL, NULL, NULL, NULL);
 }
 
 void KPM_Cleanup(KPM *kpm)
