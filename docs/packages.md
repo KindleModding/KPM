@@ -136,14 +136,13 @@ For example, the following dependency object defines a dependency on `foobar` wh
 
 ### Built-In Dependencies
 The following dependencies represent system components rather than actual packages.  
-They can be used to gate package by Kindle firmware version or whether a given firmware component is present or not.  
-```json
+They can be used to gate package by Kindle firmware version or whether a given firmware component is present or not. 
+ 
 | Key            | Description                              | Version                                                       |
 |----------------|------------------------------------------|---------------------------------------------------------------|
 | `juno`         | The Kindle's firmware                    | Matches the Kindle firmware version's first 3 version numbers |
 | `libbluetooth` | Present if the Kindle has `libbluetooth` | N/A                                                           |
 | `btfd`         | Present if the Kindle has `btfd`         | N/A                                                           |
-```
 
 ### Supported Platforms
 The platform defines the device and OS architecture of whatever is running KPM. The following platforms are valid:  
