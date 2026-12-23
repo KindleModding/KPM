@@ -916,63 +916,62 @@ KPMResult KPM_InstallPackages(KPM* kpm, size_t targetCount, InstallTarget* targe
         if (!explicit_target && installed)
             continue;
 
+        // Deduplicate by package identity (id + version), NOT by node index.
+        // The same package can appear as multiple artifact nodes when reached via
+        // several paths (a diamond dependency) or as both an explicit target and a
+        // transitive dependency. Node-index dedup lets those duplicates through, so
+        // the package installs more than once: the first install removes its staged
+        // .kpkg from <pkgPath>/tmp/, and every later duplicate then fails
+        // Internal_GetManifest()'s access() check with KPM_FILE_SYSTEM_ERROR,
+        // aborting the whole transaction. Collect unique packages here (keeping the
+        // greatest depth seen for each) and sort by depth afterwards, so ordering
+        // stays dependencies-first / target-last without a fragile in-loop sort.
         bool found = false;
         for (size_t j=0; j < deduplicatedPackageCount; j++)
         {
-            if (deduplicatedPackages[j] == traversedNodes[i])
+            NodeIndex_t existing = deduplicatedPackages[j];
+            NodeIndex_t candidate = traversedNodes[i];
+            bool samePackage =
+                existing == candidate ||
+                (graph.nodes[existing].id != NULL && graph.nodes[candidate].id != NULL &&
+                 strcmp(graph.nodes[existing].id, graph.nodes[candidate].id) == 0 &&
+                 SemVerCmp(graph.nodes[existing].min_version, graph.nodes[candidate].min_version) == 0);
+            if (samePackage)
             {
                 found = true;
                 if (currentDepth > packageDepth[j])
-                {
-                    packageDepth[j] = currentDepth;
-                    
-                    // Ensure list is sorted by depth
-                    size_t currentIndex = j-1;
-                    NodeIndex_t currentPackage = deduplicatedPackages[j];
-                    while (currentIndex > 0)
-                    {
-                        if (packageDepth[currentIndex-1] > currentDepth)
-                        {
-                            break;   
-                        }
-
-                        packageDepth[currentIndex] = packageDepth[currentIndex - 1];
-                        deduplicatedPackages[currentIndex] = deduplicatedPackages[currentIndex - 1];
-                        currentIndex--;
-                    }
-
-                    deduplicatedPackages[currentIndex] = currentPackage;
-                    packageDepth[currentIndex] = currentDepth;
-                }
+                    packageDepth[j] = currentDepth; // keep the deepest occurrence
                 break;
             }
         }
 
         if (found)
-        {
             continue;
-        }
 
         deduplicatedPackageCount++;
         deduplicatedPackages = realloc(deduplicatedPackages, deduplicatedPackageCount * sizeof(NodeIndex_t));
         packageDepth = realloc(packageDepth, deduplicatedPackageCount * sizeof(size_t));
-        
-        // Ensure list is sorted by depth
-        size_t currentIndex = deduplicatedPackageCount-1;
-        while (currentIndex > 0)
+        deduplicatedPackages[deduplicatedPackageCount - 1] = traversedNodes[i];
+        packageDepth[deduplicatedPackageCount - 1] = currentDepth;
+    }
+
+    // Stable sort the unique packages by depth DESCENDING: deepest dependencies
+    // first, the explicit target (shallowest) last, which the install loop below
+    // relies on. A simple stable insertion sort — correct and robust; equal-depth
+    // packages keep their resolved order.
+    for (size_t i = 1; i < deduplicatedPackageCount; i++)
+    {
+        NodeIndex_t node = deduplicatedPackages[i];
+        size_t depth = packageDepth[i];
+        size_t k = i;
+        while (k > 0 && packageDepth[k - 1] < depth)
         {
-            if (packageDepth[currentIndex-1] > currentDepth)
-            {
-                break;
-            }
-
-            packageDepth[currentIndex] = packageDepth[currentIndex - 1];
-            deduplicatedPackages[currentIndex] = deduplicatedPackages[currentIndex - 1];
-            currentIndex--;
+            deduplicatedPackages[k] = deduplicatedPackages[k - 1];
+            packageDepth[k] = packageDepth[k - 1];
+            k--;
         }
-
-        deduplicatedPackages[currentIndex] = traversedNodes[i];
-        packageDepth[currentIndex] = currentDepth;
+        deduplicatedPackages[k] = node;
+        packageDepth[k] = depth;
     }
     free(traversedNodes);
     free(packageDepth);
