@@ -407,9 +407,10 @@ KPMResult Internal_DownloadGraphItems(KPM* kpm, DependencyGraph* graph, size_t d
         char* path = asprintf_hd("%s/tmp/%s", kpm->pkgPath, filename);
         kpmIO->log(KPM_VERBOSITY_DEBUG, "Downloading to %s", path);
         int fd = open(path, O_CREAT|O_SYNC|O_TRUNC|O_WRONLY, S_IRUSR|S_IWUSR|S_IRGRP|S_IROTH);
-        free(path);
         if (fd == -1)
         {
+            free(path);
+            free(target_url);
             return KPM_FILE_SYSTEM_ERROR; // @TODO
         }
 
@@ -433,11 +434,22 @@ KPMResult Internal_DownloadGraphItems(KPM* kpm, DependencyGraph* graph, size_t d
         curl_easy_setopt(curl, CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_2TLS);
         curl_easy_setopt(curl, CURLOPT_FTP_SKIP_PASV_IP, 1L);
         curl_easy_setopt(curl, CURLOPT_TCP_KEEPALIVE, 1L);
-        curl_easy_perform(curl);
+        CURLcode curl_result = curl_easy_perform(curl);
         long response_code;
         curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &response_code);
         close(fd);
         curl_easy_cleanup(curl);
+
+        // Catches dropped connections, truncated transfers and failed writes (e.g. no space left)
+        if (curl_result != CURLE_OK)
+        {
+            kpmIO->log(KPM_VERBOSITY_ERROR, "Could not download %s - CURL Error: %i - %s", target_url, curl_result, curl_easy_strerror(curl_result));
+            remove(path); // Don't leave a partial artifact behind
+            free(path);
+            free(target_url);
+            return KPM_CURL_ERROR;
+        }
+        free(path);
 
         if (response_code >= 400)
         {
@@ -544,7 +556,15 @@ bool Internal_InstallItem(KPM* kpm, char* repository, char* path, bool installed
 
     // First unpack the .kpkg file
     kpmIO->log(KPM_VERBOSITY_INFO, "Extracting archive");
-    Internal_ExtractArchive(path, outPath, kpmIO);
+    if ((result = Internal_ExtractArchive(path, outPath, kpmIO)) != KPM_OK)
+    {
+        kpmIO->log(KPM_VERBOSITY_ERROR, "Could not extract %s (%i: %s)", path, result, KPM_ErrorToString(result));
+        rmdir_r(outPath);
+        free(outPath);
+        free(manifest);
+        cJSON_Delete(json);
+        return false;
+    }
 
     char* installScriptPath = asprintf_hd( "%sinstall.sh", outPath);
 
@@ -1051,15 +1071,11 @@ KPMResult KPM_InstallPackages(KPM* kpm, size_t targetCount, InstallTarget* targe
         return result;
     }
 
-    bool retval = KPM_OK;
+    KPMResult retval = KPM_OK;
     for (size_t i=0; i < deduplicatedPackageCount; i++) // 1 to skip the dummy root
     {
-        char* filename = graph.nodes[deduplicatedPackages[i]].url + strlen(graph.nodes[deduplicatedPackages[i]].url)-1;
-        while (*filename != '/' && filename >= graph.nodes[deduplicatedPackages[i]].url)
-        {
-            filename--;
-        }
-        filename++;
+        char* last_slash = strrchr(graph.nodes[deduplicatedPackages[i]].url, '/');
+        char* filename = last_slash != NULL ? last_slash + 1 : graph.nodes[deduplicatedPackages[i]].url;
 
         // Check if this package is already installed
         bool upgrading=false;
